@@ -1299,12 +1299,67 @@ body{font-size:1rem;line-height:1.6}
 .market-ad h2,#detail-name{font-size:clamp(2.1rem,3vw,2.75rem);line-height:.98}
 @media(max-width:640px){
   #product-wall{display:none!important}
-  .market-bottom-rail{display:none!important}
   .shop .section-kicker{display:none!important}
-  .shop #cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-content:center;justify-items:center;gap:7px;text-align:center;overflow:visible}
-  .shop #cats .cat{flex:initial;width:100%;min-width:0;align-items:center;justify-content:center;text-align:center;white-space:normal}
-  .shop #cats .cat>span:last-child{width:100%;max-width:100%;min-height:2.15em;align-items:center;justify-content:center;line-height:1.02;text-align:center;white-space:normal;overflow-wrap:normal}
-  .shop #cats .cat[data-cat="all"]>span:last-child{width:74px;max-width:74px;min-height:2.15em}
   .shop .tile-name,.shop .tile-name button{font-size:1.16rem;line-height:1.08}
 }
-@media(max-width:380px){.shop #cats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Critique fixes: tablet hero, chat, touch targets, contrast, bag messages. */
+.market-experience{overflow-x:clip}
+@media(min-width:641px) and (max-width:1024px) and (orientation:portrait){
+  .market-experience{min-height:0;height:auto}
+  .market-experience .market-backdrop{top:0;right:auto;bottom:auto;left:0;width:100%;height:auto;object-fit:contain;object-position:top center}
+  .market-experience .market-inner{display:flow-root;min-height:0}
+  .market-experience .market-display{top:0;right:0;bottom:auto;left:0;height:56.1vw}
+  .market-experience .market-bottom-rail{position:static;margin-top:56.1vw;padding:14px var(--pad);background:#1d2b20}
+  .market-experience .market-hotspot-tag{min-width:0;max-width:92px;padding:4px 12px 4px 6px}
+  .market-experience .market-hotspot-name{font-size:.9rem}
+}
+.chat-widget{width:52px;height:52px;min-height:52px;padding:0;justify-content:center;border-radius:50%}
+.chat-widget>span{display:none}
+.shop .tile-foot .btn-add,.combo-foot .btn-add{min-height:44px}
+.shop .tile-foot .stepper button,#cart .line-side .stepper button{width:44px;min-width:44px;height:44px;min-height:44px}
+.founder-portrait figcaption span{color:#4d5446}
+.shop .tile-foot .product-size{color:#636a5d}
+.faq details p{color:#4f5a4a}
+#cart .checkout input,#cart .checkout select,#cart .checkout textarea,#cart .choice-selects select{border-color:#8a8474}
+#cart [aria-invalid="true"]{border-color:#a3261c!important}
+@media(max-width:640px){.shop #cats{justify-content:flex-start}}
+.field-error{display:block;margin-top:5px;color:#a3261c;font:600 .8125rem/1.4 var(--body);text-transform:none;letter-spacing:0}
+.cart-undo:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cart-undo button,.handoff .text-link{min-height:44px}
+.handoff .text-link{display:block;margin-inline:auto}
+.instagram-feed{overflow:clip}
+
+/* Cream header: lighter top of page, dark green text and bag button. */
+.topbar{background:#e7ead9;color:#2f4530}
+.site-header{background:#faf7ef;color:#1d3525;border-bottom-color:#d8d0c2}
+.site-header .brand,.site-header .menu-btn,.site-header .nav a{color:#1d3525}
+.site-header .brand-name small{color:#566450}
+.site-header .cart-btn,.site-header .cart-btn.is-empty{background:#1d3525;color:#fff9ed;border-color:#1d3525}
+.site-header .cart-btn:hover{background:#365a3d}
+.site-header .cart-btn .badge{background:#d1a773;color:#18241a}
+
+/* Sage combos and footer: same content, light backgrounds with dark green text. */
+.combos.section{background:#eef0e3;color:#1d3525;border-color:#d8d0c2}
+.combos .combo-intro h2,.combos .combo-name,.combos .combo-foot .price{color:#1d3525}
+.combos .combo-intro h2>span{color:#8a5f2e}
+.combos .combo-intro>p,.combos .combo-intro>.combo-caption,.combos .combo-includes{color:#4f5a4a}
+.combos .combo{border-color:#1d35252b}
+.combos .combo .save{background:#fffaf0;color:#4a3418}
+.combos .combo-foot .btn-add,.combos .combo-foot .stepper{background:#1d3525;border-color:#1d3525;color:#fff9ed}
+.combos .combo-foot .stepper button,.combos .combo-foot .stepper span{color:#fff9ed}
+.combos .combo-foot .btn-add:hover{background:#365a3d}
+.combos :focus-visible,footer :focus-visible{outline-color:#1d3525}
+footer{background:#e7ead9;color:#1d3525}
+footer .brand,footer .footer-col a,footer .footer-phone,footer .footer-chat-card,footer .footer-chat-card strong,footer .footer-icon-link{color:#1d3525}
+footer .brand-name small,footer .footer-brand>p,footer .footer-chat-card small,footer .footer-bottom{color:#4f5a4a}
+footer .footer-col h2,footer .footer-privacy{color:#7a5427}
+footer .footer-chat-card,footer .footer-bottom,footer .footer-icon-link{border-color:#1d35252b}
+
+/* FAQ: same page background, edge padding so the script heading is not flush or clipped. */
+.faq.section{width:100%;max-width:none;padding-inline:max(var(--pad),calc((100% - 1200px)/2));background:transparent}
+.faq h2{line-height:1.05}
+.faq-intro p{margin-top:16px;max-width:34ch;color:#4f5a4a;font-size:.95rem;line-height:1.65}
+.faq-intro a{color:#1d3525;text-underline-offset:3px}
+@media(max-width:640px){.faq-intro{margin-bottom:22px}.faq h2{margin:0}}
+@media(max-width:1024px){.faq.section{display:block}.faq-intro{margin-bottom:22px}.faq .faq-intro h2{max-width:none}}

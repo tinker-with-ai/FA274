@@ -24,6 +24,10 @@ function indiaPhone(value) {
   const d = String(value).replace(/\D/g,"");
   return (d.length===12&&d.startsWith("91"))||(d.length===11&&d.startsWith("0")) ? d.slice(-10) : d;
 }
+// Overseas numbers get typed with spaces, brackets or a 00 prefix; keep + and digits.
+function intlPhone(value) {
+  return String(value).replace(/[\s().-]/g,"").replace(/^00/,"+");
+}
 function orderId(date) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(date).map(p=>[p.type,p.value]));
   return `FO${parts.year}${parts.month}${parts.day}-${parts.hour}${parts.minute}${parts.second}`;
@@ -40,22 +44,21 @@ function init() {
   const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const chatWidget=$("chat-widget");
   chatWidget.href=`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Fairy's Organic! I have a question about a product or my order.")}`;
-  const syncChatWidget=()=>{const dialogs=[...document.querySelectorAll('dialog[open]')],host=dialogs.at(-1)||document.body;if(chatWidget.parentElement!==host)host.append(chatWidget);chatWidget.classList.toggle('in-dialog',host!==document.body);};
+  const syncChatWidget=()=>{const dialogs=[...document.querySelectorAll('dialog[open]')],host=dialogs.at(-1)||document.body;if(chatWidget.parentElement!==host)host.append(chatWidget,$("toast"),$("announce"));chatWidget.classList.toggle('in-dialog',host!==document.body);};
   const chatLayerObserver=new MutationObserver(syncChatWidget);document.querySelectorAll('dialog').forEach(dialog=>chatLayerObserver.observe(dialog,{attributes:true,attributeFilter:['open']}));syncChatWidget();
   function renderInstagram() {
-    const profile=$("instagram").querySelector('.instagram-profile'),feed=$("instagram-feed"),stage=$("instagram-stage"),hint=$("instagram-scroll-hint");
-    const update=()=>{const scrollable=feed.scrollHeight>feed.clientHeight+2;feed.tabIndex=scrollable?0:-1;hint.hidden=!scrollable;};
+    const profile=$("instagram").querySelector('.instagram-profile'),stage=$("instagram-stage");
     window.addEventListener("message",event=>{
       if(event.origin!=="https://www.instagram.com"||event.source!==profile.contentWindow)return;
       let message;try{message=typeof event.data==="string"?JSON.parse(event.data):event.data;}catch{return;}
       const height=Number(message?.details?.height);
-      if(message?.type==="MEASURE"&&Number.isFinite(height)&&height>=200&&height<=1800){profile.style.height=`${Math.ceil(height)}px`;stage.style.height=`${Math.ceil(height*.75)}px`;requestAnimationFrame(update);}
+      if(message?.type==="MEASURE"&&Number.isFinite(height)&&height>=200&&height<=1800){profile.style.height=`${Math.ceil(height)}px`;stage.style.height=`${Math.ceil(height*.75)}px`;}
     });
-    const observer=new ResizeObserver(update);observer.observe(feed);observer.observe(profile);update();
   }
   let cart = {};
   try { cart=normalizeCart(JSON.parse(localStorage.getItem(CART_KEY))); } catch {}
-  let activeCat="all", activeMarket=0, sort="featured", toastTimer, marketPositionTimer, marketCloseTimer, marketPinned=false, marketPinnedId=null, orderCache=null, handoffUrl="";
+  let activeCat="all", activeMarket=0, sort="featured", toastTimer, marketPositionTimer, marketCloseTimer, marketPinned=false, marketPinnedId=null, orderCache=null, handoffText="", removed=null, marketOpener=null, skipFocusOpen=false;
+  const announce = text => {$("announce").textContent=text;};
   const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const siteHeader=document.querySelector(".site-header");
   const syncCategoryOffset=()=>document.documentElement.style.setProperty("--category-header-height",siteHeader.getBoundingClientRect().height+"px");
@@ -70,7 +73,7 @@ function init() {
   const qtyOf = id => cart[id]?.qty||0;
   const toast = text => {clearTimeout(toastTimer);$("toast").textContent=text;$("toast").classList.add("show");toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2300);};
   const mediaHTML = p => p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" width="800" height="800" loading="lazy">` : `<svg viewBox="0 0 24 24" aria-hidden="true">${CATEGORY_ICONS.combo}</svg>`;
-  const stepper = (p,qty) => `<div class="stepper" role="group" aria-label="Quantity of ${esc(p.name)}"><button type="button" data-step="-1" data-id="${p.id}" aria-label="Remove one ${esc(p.name)}">${icon("minus")}</button><span aria-live="polite">${qty}</span><button type="button" data-step="1" data-id="${p.id}" aria-label="Add one ${esc(p.name)}" ${qty>=99?"disabled":""}>${icon("plus")}</button></div>`;
+  const stepper = (p,qty) => `<div class="stepper" role="group" aria-label="Quantity of ${esc(p.name)}"><button type="button" data-step="-1" data-id="${p.id}" aria-label="Remove one ${esc(p.name)}">${icon("minus")}</button><span>${qty}</span><button type="button" data-step="1" data-id="${p.id}" aria-label="Add one ${esc(p.name)}" ${qty>=99?"disabled":""}>${icon("plus")}</button></div>`;
   function actionsHTML(id) {const p=byId(id),qty=qtyOf(id);return `<span class="price">${money(p.price)}</span>`+(p.size?`<span class="product-size">${esc(p.size)}</span>`:"")+(qty?stepper(p,qty):`<button type="button" class="btn-add" data-add="${id}" aria-label="Add ${esc(p.name)} to bag">${icon("plus")}<span>Add</span></button>`);}
   function marketActionHTML(p) {const qty=qtyOf(p.id);return qty?stepper(p,qty):`<button type="button" class="btn-add market-add" data-add="${p.id}" aria-label="Add ${esc(p.name)}${p.size?`, ${esc(p.size)}`:""} for ${money(p.price)} to bag">${icon("plus")}<span>Add to bag · ${money(p.price)}</span></button>`;}
   function renderActions(id) {document.querySelectorAll(`[data-act="${id}"]`).forEach(el=>el.innerHTML=el.id==="market-actions"?marketActionHTML(byId(id)):actionsHTML(id));}
@@ -150,13 +153,14 @@ function init() {
     if(!width||!height)return;
     const sourceWidth=image.naturalWidth||1672,sourceHeight=image.naturalHeight||938,scale=Math.max(width/sourceWidth,height/sourceHeight);
     const renderedWidth=sourceWidth*scale,renderedHeight=sourceHeight*scale,offsetX=(width-renderedWidth)/2,offsetY=(height-renderedHeight)/2;
-    const spots=window.innerWidth<=540?marketSpotsMobile:marketSpots;
-    $("product-wall").querySelectorAll("[data-market-id]").forEach(button=>{const spot=spots[button.dataset.marketId];if(!spot)return;const [x,y,targetX=x,targetY=y]=spot,dx=renderedWidth*(targetX-x)/100,dy=renderedHeight*(targetY-y)/100;button.style.left=`${offsetX+renderedWidth*x/100}px`;button.style.top=`${offsetY+renderedHeight*y/100}px`;button.style.setProperty("--leader-length",`${Math.hypot(dx,dy)}px`);button.style.setProperty("--leader-angle",`${Math.atan2(dy,dx)*180/Math.PI}deg`);});
+    const spots=window.innerWidth<=540?marketSpotsMobile:window.innerWidth<=1024?{...marketSpots,"turmeric-soap":[27.5,76,30,75]}:marketSpots;
+    $("product-wall").querySelectorAll("[data-market-id]").forEach(button=>{const spot=spots[button.dataset.marketId];if(!spot)return;const [x,y,targetX=x,targetY=y]=spot,dx=renderedWidth*(targetX-x)/100,dy=renderedHeight*(targetY-y)/100;const tag=button.querySelector(".market-hotspot-tag"),hw=tag.offsetWidth/2+8,hh=tag.offsetHeight/2+8;button.style.left=`${Math.max(hw,Math.min(width-hw,offsetX+renderedWidth*x/100))}px`;button.style.top=`${Math.max(hh,Math.min(height-hh,offsetY+renderedHeight*y/100))}px`;button.style.setProperty("--leader-length",`${Math.hypot(dx,dy)}px`);button.style.setProperty("--leader-angle",`${Math.atan2(dy,dx)*180/Math.PI}deg`);});
     if($("market-ad").classList.contains("is-open"))positionMarketAd();
   }
   function stepMarket(direction,moveFocus=false) {
     activeMarket=(activeMarket+direction+singles.length)%singles.length;
     const p=singles[activeMarket];selectMarketProduct(p.id,true);
+    if(!moveFocus)announce(p.name);
     if(moveFocus)$("product-wall").querySelector(`[data-market-id="${p.id}"]`)?.focus({preventScroll:true});
   }
   function chooseCategory(id,shouldScroll=true) {
@@ -199,9 +203,17 @@ function init() {
     const focused=document.activeElement, isKey=focused?.matches("button")&&origin?.detail===0;
     const step=focused?.dataset.step,wasAdd=focused?.hasAttribute("data-add");
     const host=focused?.closest("[data-act]"),inCart=!!focused?.closest(".line");
+    const before=cart[id],removingInBag=qty<=0&&before&&$("cart").open,stepped=!!origin?.target.closest("[data-step]");
     if(qty<=0)delete cart[id];else cart[id]={qty:Math.max(1,Math.min(99,Math.trunc(qty))),note:cart[id]?.note||"",choices:cart[id]?.choices||[]};
     saveCart();renderActions(id);renderCart();
+    if(removingInBag){removed={id,item:before};$("cart-undo-text").textContent=`Removed ${byId(id).name}.`;$("cart-undo").hidden=false;$("cart-undo").querySelector("button").focus();return;}
+    if(stepped)announce(cart[id]?`${byId(id).name}, quantity ${cart[id].qty}`:`${byId(id).name} removed`);
     if(isKey){const scope=inCart?$("lines"):host;const target=scope?.querySelector(`[data-id="${id}"][data-step="${wasAdd?"1":step}"]:not(:disabled)`);(target||scope?.querySelector("button")||$("cart-btn")).focus({preventScroll:true});}
+  }
+  function hideUndo(){removed=null;$("cart-undo").hidden=true;}
+  function undoRemove(){
+    if(!removed)return;const {id,item}=removed;cart[id]=item;hideUndo();saveCart();renderActions(id);renderCart();
+    $("lines").querySelector(`[data-remove="${id}"]`)?.focus();
   }
   function flyToCart(rect,color) {
     if(reduced()||document.querySelector("dialog[open]"))return;
@@ -216,12 +228,29 @@ function init() {
     $("detail-badge").textContent=p.badge||(p.save?`Save up to ${money(p.save)}`:"");$("detail-badge").hidden=!$("detail-badge").textContent;
     $("detail-actions").dataset.act=id;$("detail-actions").innerHTML=actionsHTML(id);$("detail").showModal();$("detail").scrollTop=0;
   }
+  function cleanPhone(){const f=$("phone");f.value=$("country").value==="India"?indiaPhone(f.value):intlPhone(f.value);}
+  function errorText(field){
+    if(field.dataset.choice)return "Choose an option for this combo.";
+    if(field.name==="phone")return $("country").value==="India"?"Enter a 10-digit mobile number starting with 6, 7, 8 or 9.":"Enter your number with + and country code, e.g. +971501234567.";
+    return ({name:"Enter the name for delivery.",state:"Choose your state.",address:"Enter your delivery address.",pin:"Enter your 6-digit PIN code.",otherCountry:"Enter your country.",internationalState:"Enter your state, region or city."})[field.name]||"Please check this field.";
+  }
+  function markField(field,message){
+    const id=`${field.id||field.name}-error`;let note=$(id);
+    if(!message){field.removeAttribute("aria-invalid");field.removeAttribute("aria-describedby");note?.remove();return;}
+    if(!note){note=document.createElement("span");note.id=id;note.className="field-error";note.setAttribute("aria-hidden","true");field.after(note);}
+    note.textContent=message;field.setAttribute("aria-invalid","true");field.setAttribute("aria-describedby",id);
+  }
   function readyOrder() {
     const lines=cartLines();if(!lines.length)return null;
-    for(const select of $("lines").querySelectorAll("select")){if(!select.reportValidity())return null;}
     const form=$("checkout");
-    for(const field of form.querySelectorAll("[required]")){field.setCustomValidity(field.value.trim()?"":"Please fill in this field.");}
-    if(!form.reportValidity())return null;
+    cleanPhone();
+    let first=null;
+    for(const field of [...$("lines").querySelectorAll("select"),...form.querySelectorAll("input:not(:disabled),select:not(:disabled),textarea:not(:disabled)")]){
+      const bad=(field.required&&!field.value.trim())||!field.validity.valid;
+      markField(field,bad?errorText(field):"");
+      if(bad)first??=field;
+    }
+    if(first){first.focus();return null;}
     const customer=Object.fromEntries(new FormData(form));
     if(customer.country==="outside"){customer.country=customer.otherCountry;customer.state=customer.internationalState;}
     const fingerprint=JSON.stringify({lines,customer});
@@ -232,28 +261,45 @@ function init() {
   function sendWhatsApp(e) {
     e.preventDefault();const order=readyOrder();if(!order)return;
     const url=`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(order.text)}`;
-    handoffUrl=url;window.open(url,"_blank","noopener,noreferrer");
-    $("status").textContent="Your message is ready. Tap Send in WhatsApp to request your order. This bag stays saved until you remove the items.";
+    handoffText=order.text;window.open(url,"_blank","noopener,noreferrer");
+    $("status").textContent="";hideUndo();
     let handoff=$("handoff");if(!handoff){handoff=document.createElement("section");handoff.id="handoff";handoff.className="handoff";$("cart-scroll").append(handoff);}
-    handoff.innerHTML=`${icon("chat")}<h3>One last step, ${esc(oneLine(order.customer.name).split(" ")[0])}.</h3><p>Tap <strong>Send</strong> in WhatsApp. We’ll reply with delivery costs, the final total and our UPI payment details.</p><p class="fine">Request ${order.id} · ${money(cartTotal(linesForOrder()))} before delivery</p><button class="btn btn-green" type="button" data-reopen-whatsapp>Open WhatsApp again</button><button class="text-link" type="button" data-back-bag>Back to your bag</button><p class="fine">Your order is confirmed after we verify payment in the chat.</p>`;
-    handoff.hidden=false;$("checkout").hidden=true;$("lines").hidden=true;$("cart-scroll").scrollTop=0;
+    handoff.innerHTML=`${icon("chat")}<h3 tabindex="-1">One last step, ${esc(oneLine(order.customer.name).split(" ")[0])}.</h3><p>Tap <strong>Send</strong> in WhatsApp. We’ll reply with delivery costs, the final total and our UPI payment details.</p><p class="fine">Request ${order.id} · ${money(cartTotal(linesForOrder()))} before delivery</p><a class="btn btn-green" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open WhatsApp again</a><p class="fine">WhatsApp not opening? Copy your order and send it to +${WHATSAPP_NUMBER.slice(0,2)} ${WHATSAPP_NUMBER.slice(2,7)} ${WHATSAPP_NUMBER.slice(7)}.</p><button class="text-link" type="button" data-copy-handoff>Copy order</button><button class="text-link" type="button" data-sent>I sent it, clear bag</button><button class="text-link" type="button" data-back-bag>Back to your bag</button><p class="fine" id="handoff-status" role="status"></p><p class="fine">Your order is confirmed after we verify payment in the chat.</p>`;
+    handoff.hidden=false;$("checkout").hidden=true;$("lines").hidden=true;$("cart-scroll").scrollTop=0;handoff.querySelector("h3").focus({preventScroll:true});
   }
   const linesForOrder=()=>cartLines();
+  async function copyHandoff(){
+    try{await navigator.clipboard.writeText(handoffText);$("handoff-status").textContent="Order copied.";}
+    catch{const field=document.createElement("textarea");field.className="order-copy-text";field.readOnly=true;field.rows=8;field.setAttribute("aria-label","Your order text, ready to copy");field.value=handoffText;$("handoff-status").textContent="Select and copy your order below.";$("handoff-status").after(field);field.focus();field.select();}
+  }
+  function clearBag(){
+    cart={};saveCart();hideUndo();renderCart();PRODUCTS.forEach(p=>renderActions(p.id));showBagState();
+    $("cart-empty").querySelector("button").focus();
+  }
   async function copyOrder(){const order=readyOrder();if(!order)return;try{await navigator.clipboard.writeText(order.text);$("status").textContent="Order copied. Paste the details into your Instagram or Facebook chat.";$("manual-copy")?.remove();}catch{$("status").textContent="Select and copy your order below, then paste it into your Instagram or Facebook chat.";let field=$("manual-copy");if(!field){field=document.createElement("textarea");field.id="manual-copy";field.className="order-copy-text";field.readOnly=true;field.rows=8;field.setAttribute("aria-label","Your order text, ready to copy");$("status").after(field);}field.value=order.text;field.focus();field.select();}$("copy-links").hidden=false;}
-  function showBag(){if($("detail").open)$("detail").close();$("handoff")?.setAttribute("hidden","");$("lines").hidden=false;$("checkout").hidden=!cartLines().length;$("status").textContent="";if(!$("cart").open)$("cart").showModal();}
+  function showBag(){if($("detail").open)$("detail").close();$("handoff")?.setAttribute("hidden","");$("lines").hidden=false;$("checkout").hidden=!cartLines().length;$("status").textContent="";if($("cart").open)$("cart-title").focus();else $("cart").showModal();}
 
   function syncDestination(){
     const outside=$("country").value==="outside";
     $("india-state-wrap").hidden=outside;$("state").disabled=outside;$("state").required=!outside;
     $("pin-wrap").hidden=outside;$("pin").disabled=outside;$("pin").required=!outside;
     for(const [wrap,id] of [["other-country-wrap","other-country"],["international-state-wrap","international-state"]]){$(wrap).hidden=!outside;$(id).disabled=!outside;$(id).required=outside;}
-    $("phone").pattern=outside?"\\+?[0-9]{7,15}":"[6-9][0-9]{9}";$("phone").maxLength=16;$("phone").minLength=outside?7:10;$("phone").inputMode=outside?"tel":"numeric";
-    $("phone").placeholder=outside?"e.g. +971501234567":"10-digit mobile";$("phone").title=outside?"Enter 7–15 digits including your country code, optionally starting with +":"Enter a 10-digit Indian mobile number starting with 6, 7, 8 or 9";
-    $("phone").setCustomValidity("");orderCache=null;
+    $("phone").pattern=outside?"\\+[1-9][0-9]{7,14}":"[6-9][0-9]{9}";$("phone").maxLength=24;$("phone").inputMode=outside?"tel":"numeric";
+    $("phone").placeholder=outside?"e.g. +971501234567":"10-digit mobile";$("phone").title=outside?"Enter + and your country code, then your number":"Enter a 10-digit Indian mobile number starting with 6, 7, 8 or 9";
+    for(const id of ["phone","state","pin","other-country","international-state"])markField($(id),"");orderCache=null;
   }
   $("state").innerHTML='<option value="">Select your state</option>'+[["States",INDIA_STATES],["Union territories",INDIA_UNION_TERRITORIES]].map(([label,states])=>`<optgroup label="${label}">${states.map(state=>`<option value="${esc(state)}">${esc(state)}</option>`).join("")}</optgroup>`).join("");
+  // Delivery details survive a reload in this tab only (switching to WhatsApp can reload the page).
+  const DRAFT_KEY="fairys-organic-details";
+  const saveDraft=()=>{try{sessionStorage.setItem(DRAFT_KEY,JSON.stringify(Object.fromEntries(new FormData($("checkout")))));}catch{}};
+  try{for(const [key,value] of Object.entries(JSON.parse(sessionStorage.getItem(DRAFT_KEY))||{})){const field=$("checkout").elements.namedItem(key);if(field&&typeof value==="string")field.value=value;}}catch{}
   syncDestination();$("country").addEventListener("change",syncDestination);
-  $("phone").addEventListener("change",()=>{if($("country").value==="India")$("phone").value=indiaPhone($("phone").value);$("phone").setCustomValidity("");orderCache=null;});
+  $("phone").addEventListener("change",()=>{cleanPhone();orderCache=null;});
+  for(const type of ["input","change"]){
+    $("cart").addEventListener(type,e=>{if(e.target.hasAttribute("aria-invalid"))markField(e.target,"");});
+    $("checkout").addEventListener(type,saveDraft);
+  }
+  $("cart").addEventListener("close",hideUndo);
   renderCats();renderMenu();renderGrid();renderMarket();renderCombos();renderCart();renderActions("kajal");$("year").textContent=new Date().getFullYear();
   new ResizeObserver(placeMarketSpots).observe($("market"));window.addEventListener("resize",placeMarketSpots,{passive:true});$("market-backdrop").addEventListener("load",placeMarketSpots);
   document.querySelectorAll('a[href*="instagram.com/"]').forEach(a=>a.href=INSTAGRAM_URL);
@@ -264,7 +310,7 @@ function init() {
   $("story-title").textContent=SHOP_INFO.storyTitle;$("story-paragraphs").innerHTML=SHOP_INFO.story.map(p=>`<p>${esc(p)}</p>`).join("");document.querySelector(".cause-note p").textContent=SHOP_INFO.socialMessage;
   $("product-wall").addEventListener("pointerover",e=>{const button=e.target.closest("[data-market-id]");if(button&&!button.contains(e.relatedTarget)){clearMarketClose();selectMarketProduct(button.dataset.marketId,true);}});
   $("product-wall").addEventListener("pointerout",e=>{const button=e.target.closest("[data-market-id]");if(button&&!button.contains(e.relatedTarget))scheduleMarketClose();});
-  $("product-wall").addEventListener("focusin",e=>{const button=e.target.closest("[data-market-id]");if(button){clearMarketClose();selectMarketProduct(button.dataset.marketId,true);}});
+  $("product-wall").addEventListener("focusin",e=>{const button=e.target.closest("[data-market-id]");if(button&&!skipFocusOpen){clearMarketClose();selectMarketProduct(button.dataset.marketId,true);}});
   $("product-wall").addEventListener("focusout",e=>{if(!$("product-wall").contains(e.relatedTarget)&&!$("market-ad").contains(e.relatedTarget))scheduleMarketClose();});
   $("market-ad").addEventListener("pointerenter",clearMarketClose);
   $("market-ad").addEventListener("pointerleave",e=>{if(!$("product-wall").contains(e.relatedTarget))scheduleMarketClose();});
@@ -277,7 +323,7 @@ function init() {
     if((b=hit("[data-add]"))){const r=b.getBoundingClientRect(),p=byId(b.dataset.add);setQty(p.id,1,e);flyToCart(r,p.accent||"#5f9b3d");toast(p.name+" added to your bag");}
     else if((b=hit("[data-step]")))setQty(b.dataset.id,qtyOf(b.dataset.id)+Number(b.dataset.step),e);
     else if((b=hit("[data-remove]")))setQty(b.dataset.remove,0,e);
-    else if((b=hit("[data-market-id]"))){const id=b.dataset.marketId;clearMarketClose();if(marketPinned&&id===marketPinnedId){marketPinned=false;marketPinnedId=null;setMarketScroll(false);}else{marketPinned=true;marketPinnedId=id;selectMarketProduct(id,true);}}
+    else if((b=hit("[data-market-id]"))){const id=b.dataset.marketId;clearMarketClose();if(e.detail===0){marketPinned=true;marketPinnedId=id;marketOpener=b;selectMarketProduct(id,true);setTimeout(()=>$("market-actions").querySelector("button")?.focus({preventScroll:true}),60);}else if(marketPinned&&id===marketPinnedId){marketPinned=false;marketPinnedId=null;setMarketScroll(false);}else{marketPinned=true;marketPinnedId=id;selectMarketProduct(id,true);}}
     else if((b=hit("[data-market-open]"))){marketPinned=true;marketPinnedId=b.dataset.marketOpen;selectMarketProduct(b.dataset.marketOpen,true);}
     else if((b=hit("[data-market-variant]")))selectMarketProduct(b.dataset.marketVariant,true);
     else if(hit("[data-market-toggle]")){marketPinned=false;marketPinnedId=null;clearMarketClose();setMarketScroll(false);}
@@ -292,14 +338,16 @@ function init() {
     else if(hit("[data-open-cart], [data-detail-cart]"))showBag();
     else if(hit("[data-continue-shopping]")){$("cart").close();chooseCategory("all",false);scrollTo($("shop"));}
     else if(hit("[data-back-bag]"))showBag();
-    else if(hit("[data-reopen-whatsapp]")&&handoffUrl)window.open(handoffUrl,"_blank","noopener,noreferrer");
+    else if(hit("[data-copy-handoff]"))copyHandoff();
+    else if(hit("[data-sent]"))clearBag();
+    else if(hit("[data-undo]"))undoRemove();
     else if(hit("[data-privacy]"))$("privacy").showModal();
     else if(hit("[data-close]"))hit("dialog").close();
   });
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("market-ad").classList.contains("is-open")){marketPinned=false;marketPinnedId=null;clearMarketClose();setMarketScroll(false);}});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("market-ad").classList.contains("is-open")){const inside=$("market-ad").contains(document.activeElement);marketPinned=false;marketPinnedId=null;clearMarketClose();setMarketScroll(false);if(inside&&marketOpener){skipFocusOpen=true;marketOpener.focus({preventScroll:true});skipFocusOpen=false;}}});
   $("sort").addEventListener("change",e=>{sort=e.target.value;renderGrid();});
   $("lines").addEventListener("change",e=>{const id=e.target.dataset.choice;if(!id||!cart[id])return;cart[id].choices[Number(e.target.dataset.index)]=e.target.value;cart[id].note=cart[id].choices.map(x=>byId(x)?.name||"").filter(Boolean).join(", ");saveCart();});
-  $("checkout").addEventListener("input",e=>{e.target.setCustomValidity?.("");orderCache=null;});
+  $("checkout").addEventListener("input",()=>{orderCache=null;});
   $("checkout").addEventListener("submit",sendWhatsApp);$("copy").addEventListener("click",copyOrder);
   document.querySelectorAll("dialog").forEach(d=>{let outside=false;d.addEventListener("pointerdown",e=>{const r=d.getBoundingClientRect();outside=e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;});d.addEventListener("click",e=>{if(e.target===d&&outside)d.close();outside=false;});});
   document.addEventListener("pointerdown",e=>{const b=e.target.closest(".btn,.btn-add");if(!b||reduced())return;const r=b.getBoundingClientRect(),size=Math.max(r.width,r.height)*2;const span=document.createElement("span");span.className="ripple";span.style.cssText=`width:${size}px;height:${size}px;left:${e.clientX-r.left-size/2}px;top:${e.clientY-r.top-size/2}px`;b.append(span);setTimeout(()=>span.remove(),650);});
@@ -307,4 +355,4 @@ function init() {
   function showBagState(){$("handoff").hidden=true;$("lines").hidden=false;$("checkout").hidden=!cartLines().length;}
 }
 if(typeof document!=="undefined")init();
-if(typeof module!=="undefined"&&module.exports)module.exports={indiaPhone,buildOrderText,orderId,normalizeCart,cartTotal};
+if(typeof module!=="undefined"&&module.exports)module.exports={indiaPhone,intlPhone,buildOrderText,orderId,normalizeCart,cartTotal};

@@ -159,7 +159,7 @@ const PRODUCTS = [
     blurb: "Deep herbal colour",
     benefits: ["100% natural: no chemicals, no toxins", "Gentle and safe for kids and adults", "Smooth, easy glide for deep, rich colour", "Safe for everyday use"],
     details: "Traditionally crafted for naturally beautiful eyes. This herbal kajal glides on smoothly for deep, rich colour and is gentle enough for daily use by the whole family. Every kajal comes with one soft applicator stick, free.",
-    badge: "Free Kajal Stick with every order",
+    badge: "Free applicator with every kajal",
   },
 
   // ---- Lip care ----
@@ -196,7 +196,7 @@ const PRODUCTS = [
   {
     id: "self-care", name: "Self-Care Combo", category: "combo", price: 349, save: 49,
     blurb: "Hair, eyes and lips in one bundle.",
-    details: "A Thali Herbal Shampoo Bar, our Herbal Kajal and a lip balm of your choice. Your kajal still comes with its free Kajal Stick.",
+    details: "A Thali Herbal Shampoo Bar, our Herbal Kajal and a lip balm of your choice. Your kajal still comes with its free applicator stick.",
     includes: "Thali Shampoo Bar + Kajal + any 1 lip balm", needNote: "Which lip balm: tinted or non-tinted?",
   },
   {
