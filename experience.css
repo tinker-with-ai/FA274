@@ -1206,3 +1206,60 @@ body{font-size:1rem;line-height:1.6}
 #cart .line-side .stepper button:hover,#cart .line-side .stepper button:focus-visible,.pick-actions .stepper button:hover,.pick-actions .stepper button:focus-visible,.market-actions .stepper button:hover,.market-actions .stepper button:focus-visible{background:#24452e;color:#fff;opacity:1}
 #cart .line-side .stepper button .icon,.pick-actions .stepper button .icon,.market-actions .stepper button .icon{display:block;stroke:#fff!important;fill:none;stroke-width:2.5;opacity:1;visibility:visible}
 #cart .line-side .stepper span,.pick-actions .stepper span,.market-actions .stepper span{color:#fff}
+
+/* Keep the market names available on desktop, with a clean butterfly-only scene on phones. */
+.market-hotspot-butterfly{animation:butterfly-float 3.2s ease-in-out infinite}
+.market-hotspot-name{max-width:146px;color:#283c2b;font:700 1rem/1.16 Manrope,var(--body);letter-spacing:-.012em;text-shadow:0 1px 0 #fff9}
+
+/* Product names and details use a clear reading face; category labels keep their handwritten voice. */
+.shop .tile-name,.shop .tile-name button{color:#253c2c;font:700 1.02rem/1.25 Manrope,var(--body);letter-spacing:-.014em}
+.shop .tile-description,.shop .tile-blurb,.market-blurb,.market-details,.market-benefits li,#detail-name,#cart .line-name{font-family:Manrope,var(--body)}
+.shop .tile-description,.shop .tile-blurb{color:#47574a;font-size:.84rem;line-height:1.5}
+.market-ad h2,#detail-name{color:#273a2b;font-size:1.72rem;font-weight:700;line-height:1.16;letter-spacing:-.02em}
+.market-blurb{font-size:.88rem;line-height:1.5}
+.market-details{font-size:.86rem;line-height:1.58}
+.market-benefits li{font-size:.78rem;line-height:1.48}
+
+@media(max-width:640px){
+  .market-hotspot-tag{display:grid;place-items:center;width:46px;height:46px;min-width:46px;max-width:none;min-height:46px;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;backdrop-filter:none;transform:none}
+  .market-hotspot-name{display:none}
+  .market-hotspot-butterfly{top:50%;right:50%;width:28px;height:25px;transform:translate(50%,-50%);animation:butterfly-float 3.2s ease-in-out infinite}
+  .market-hotspot[data-market-id="kajal"] .market-hotspot-butterfly{animation:kajal-butterfly-mobile 2s ease-in-out infinite}
+  .market-hotspot:hover .market-hotspot-tag,.market-hotspot:focus-visible .market-hotspot-tag,.market-hotspot[aria-pressed=true] .market-hotspot-tag{border:0;background:transparent;box-shadow:none;transform:none}
+  .market-hotspot:hover,.market-hotspot:focus-visible,.market-hotspot[aria-pressed=true]{scale:1.08}
+
+  .shop .section-head{justify-content:center;text-align:center}
+  .shop .section-head>div{display:flex;width:100%;flex-direction:column;align-items:center}
+  .shop .section-head p{margin-inline:auto}
+  .shop #cats{justify-content:center;justify-items:center;text-align:center}
+  .shop #cats .cat{align-items:center;justify-content:center;text-align:center}
+  .shop .grid{justify-items:center}
+  .shop .tile,.shop .tile-text{align-items:center;text-align:center}
+  .shop .tile-text{width:100%}
+  .shop .tile-name,.shop .tile-name button{width:100%;text-align:center;font-size:1rem;line-height:1.24}
+  .shop .tile-foot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+  .shop .tile-foot .btn-add,.shop .tile-foot .stepper{align-self:center;margin:0}
+  .shop .tile-description,.shop .tile-blurb{font-size:.82rem;line-height:1.48;text-align:center}
+
+  .market-ad h2,#detail-name{font-size:1.58rem;line-height:1.2}
+  .market-blurb{font-size:.84rem;line-height:1.5}
+  .market-details{font-size:.84rem;line-height:1.5}
+  .market-benefits li{font-size:.76rem;line-height:1.45}
+  #cart .drawer-head{position:relative;top:auto;z-index:auto;margin-inline:-20px;padding:calc(18px + env(safe-area-inset-top)) 20px 15px;background:var(--paper);box-shadow:none}
+}
+@keyframes kajal-butterfly-mobile{
+  0%,78%,100%{opacity:.82;transform:translate(50%,-50%) scale(1);filter:drop-shadow(0 1px 2px #2b291d66)}
+  84%{opacity:1;transform:translate(50%,-50%) scale(1.24);filter:drop-shadow(0 0 7px #fff1a8)}
+  89%{opacity:.68;transform:translate(50%,-50%) scale(.98);filter:drop-shadow(0 1px 2px #2b291d66)}
+  94%{opacity:1;transform:translate(50%,-50%) scale(1.2);filter:drop-shadow(0 0 7px #fff1a8)}
+}
+@media(max-width:380px){
+  .shop #cats{justify-items:center}
+  .shop #cats .cat{font-size:1.18rem}
+  .shop .tile-name,.shop .tile-name button{font-size:.96rem}
+}
+@media(prefers-reduced-motion:reduce){.market-hotspot-butterfly{animation:none!important}}
+
+/* Match the cart heading strip to the warm drawer surface on every screen. */
+#cart .cart-scroll{background:inherit}
+#cart .drawer-head{background:inherit}
