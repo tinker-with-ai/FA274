@@ -1263,3 +1263,23 @@ body{font-size:1rem;line-height:1.6}
 /* Match the cart heading strip to the warm drawer surface on every screen. */
 #cart .cart-scroll{background:inherit}
 #cart .drawer-head{background:inherit}
+
+@media(max-width:640px){
+  /* The mobile stall is the image itself; the catalog below handles shopping. */
+  #product-wall{display:none!important}
+  .market-bottom-rail{display:none!important}
+  .shop .section-kicker{display:none!important}
+  .shop #cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-content:center;justify-items:center;gap:7px;text-align:center;overflow:visible}
+  .shop #cats .cat{flex:initial;width:100%;min-width:0;align-items:center;justify-content:center;text-align:center;white-space:normal}
+  .shop #cats .cat>span:last-child{width:100%;max-width:100%;min-height:2.15em;align-items:center;justify-content:center;line-height:1.02;text-align:center;white-space:normal;overflow-wrap:normal}
+  .shop #cats .cat[data-cat="all"]>span:last-child{width:74px;max-width:74px;min-height:2.15em}
+  .shop .tile-name,.shop .tile-name button{font-size:1.16rem;line-height:1.08}
+}
+@media(max-width:380px){.shop #cats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Product titles share the handwritten name used inside the desktop story card. */
+.market-hotspot-name,.shop .tile-name,.shop .tile-name button,.market-ad h2,#detail-name{font-family:var(--hand);font-weight:600;letter-spacing:0}
+.market-hotspot-name{font-size:1.18rem;line-height:1.04}
+.shop .tile-name,.shop .tile-name button{font-size:1.25rem;line-height:1.08}
+.market-ad h2,#detail-name{font-size:clamp(2.1rem,3vw,2.75rem);line-height:.98}
+@media(max-width:640px){.shop .tile-name,.shop .tile-name button{font-size:1.16rem;line-height:1.08}}
