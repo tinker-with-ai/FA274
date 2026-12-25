@@ -1264,8 +1264,40 @@ body{font-size:1rem;line-height:1.6}
 #cart .cart-scroll{background:inherit}
 #cart .drawer-head{background:inherit}
 
+/* Hero banner: readable tagline and one clear action over a soft scrim. */
+.market-experience .market-bottom-rail{right:0;bottom:0;left:0;align-items:center;justify-content:flex-start;gap:22px;padding:30px 200px 14px var(--pad);background:linear-gradient(0deg,#0f170fe6 0%,#0f170fa6 55%,transparent);font:600 .875rem/1.4 var(--body);letter-spacing:0;text-shadow:none}
+.market-bottom-rail .market-tagline{margin:0 auto 0 0;color:#fff5df;font:600 clamp(1.25rem,2vw,1.75rem)/1.15 var(--display)}
+.market-tagline small{display:block;color:#e9dfc6;font:500 .8125rem/1.5 var(--body)}
+.market-bottom-rail .market-cta{padding:11px 20px;border-radius:3px;background:#d1a773;color:#18241a}
+.market-bottom-rail .market-cta:hover{background:#e3bd8e;color:#18241a}
+.market-bottom-rail button{min-height:40px;text-decoration:underline;text-underline-offset:4px}
+/* Legibility: nothing a shopper reads goes below 12px. */
+.shop .tile-foot .product-size,.tile-badge,.founder-portrait figcaption span,.founder-portrait figcaption strong,.story-copy .text-link,.how .text-link{font-size:.75rem}
 @media(max-width:640px){
-  /* The mobile stall is the image itself; the catalog below handles shopping. */
+  .market-experience .market-bottom-rail{position:static;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:56.1vw;padding:14px var(--pad);background:#1d2b20}
+  .market-bottom-rail .market-tagline{flex-basis:100%}
+  /* one swipeable category row instead of three wrapped rows */
+  .shop #cats{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;scrollbar-width:none}
+  .shop #cats .cat{flex:0 0 auto;width:auto;min-height:46px;padding-inline:18px;white-space:nowrap}
+  /* icon-only so it stops covering Add buttons; the link keeps its aria-label */
+  .chat-widget{width:52px;height:52px;padding:0;justify-content:center;border-radius:50%}
+  .chat-widget>span{display:none}
+}
+@media(max-width:640px){
+  .market-experience .market-inner{display:flow-root}
+  /* keep the open product story (and its Add button) above the sections that follow */
+  .market-experience:has(.market-ad.is-open){z-index:25}
+}
+@media(max-width:640px){.market-ad.is-open .market-scroll-body{background-color:#f4eedf;opacity:1}}
+/* the open product story sits above the hero banner and is solid enough to read */
+.market-experience .market-display:has(.market-ad.is-open){z-index:6}
+.market-ad.is-open .market-scroll-body{background-color:#f4eedf}
+/* Mobile stall: image only; product names share the handwritten popup style. */
+.market-hotspot-name,.shop .tile-name,.shop .tile-name button,.market-ad h2,#detail-name{font-family:var(--hand);font-weight:600;letter-spacing:0}
+.market-hotspot-name{font-size:1.18rem;line-height:1.04}
+.shop .tile-name,.shop .tile-name button{font-size:1.25rem;line-height:1.08}
+.market-ad h2,#detail-name{font-size:clamp(2.1rem,3vw,2.75rem);line-height:.98}
+@media(max-width:640px){
   #product-wall{display:none!important}
   .market-bottom-rail{display:none!important}
   .shop .section-kicker{display:none!important}
@@ -1276,10 +1308,3 @@ body{font-size:1rem;line-height:1.6}
   .shop .tile-name,.shop .tile-name button{font-size:1.16rem;line-height:1.08}
 }
 @media(max-width:380px){.shop #cats{grid-template-columns:repeat(3,minmax(0,1fr))}}
-
-/* Product titles share the handwritten name used inside the desktop story card. */
-.market-hotspot-name,.shop .tile-name,.shop .tile-name button,.market-ad h2,#detail-name{font-family:var(--hand);font-weight:600;letter-spacing:0}
-.market-hotspot-name{font-size:1.18rem;line-height:1.04}
-.shop .tile-name,.shop .tile-name button{font-size:1.25rem;line-height:1.08}
-.market-ad h2,#detail-name{font-size:clamp(2.1rem,3vw,2.75rem);line-height:.98}
-@media(max-width:640px){.shop .tile-name,.shop .tile-name button{font-size:1.16rem;line-height:1.08}}

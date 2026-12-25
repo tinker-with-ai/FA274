@@ -19,6 +19,11 @@ function normalizeCart(value) {
   }
   return result;
 }
+// Autofill often gives +91 or a leading 0; keep the 10-digit mobile number.
+function indiaPhone(value) {
+  const d = String(value).replace(/\D/g,"");
+  return (d.length===12&&d.startsWith("91"))||(d.length===11&&d.startsWith("0")) ? d.slice(-10) : d;
+}
 function orderId(date) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(date).map(p=>[p.type,p.value]));
   return `FO${parts.year}${parts.month}${parts.day}-${parts.hour}${parts.minute}${parts.second}`;
@@ -27,7 +32,7 @@ const RULE = "━━━━━━━━━━━━━━";
 function buildOrderText(lines,customer,id,when) {
   const count = lines.reduce((sum,l)=>sum+l.qty,0);
   const items = lines.map((l,i)=>`${i+1}. ${l.p.name} — ${money(l.p.price)} × ${l.qty} = *${money(l.p.price*l.qty)}*`+(clean(l.note)?` (Choice: ${oneLine(l.note)})`:""));
-  return ["🌿 *FAIRY'S ORGANIC* · New Order",`Order ID: ${id} · ${when}`,RULE,"🛍️ *PRODUCTS ORDERED*",...items,RULE,`💰 *TOTAL:* ${count} ${count===1?"item":"items"} = *${money(cartTotal(lines))}*`,RULE,"📍 *DELIVERING ADDRESS*",`*Name:* ${oneLine(customer.name)}`,`*Mobile:* ${oneLine(customer.phone)}`,`*Address:* ${clean(customer.address).replace(/\n\s*\n/g,"\n")}`,`*State / Region:* ${oneLine(customer.state)}`,`*Country:* ${oneLine(customer.country)}`,RULE,"📝 *SPECIAL NOTES*",clean(customer.notes).replace(/\n\s*\n/g,"\n")||"None",RULE,"Please confirm my order and share the payment details. 🙏"].join("\n");
+  return ["🌿 *FAIRY'S ORGANIC* · New Order",`Order ID: ${id} · ${when}`,RULE,"🛍️ *PRODUCTS ORDERED*",...items,RULE,`💰 *PRODUCT TOTAL:* ${count} ${count===1?"item":"items"} = *${money(cartTotal(lines))}* (delivery extra)`,RULE,"📍 *DELIVERING ADDRESS*",`*Name:* ${oneLine(customer.name)}`,`*Mobile:* ${oneLine(customer.phone)}`,`*Address:* ${clean(customer.address).replace(/\n\s*\n/g,"\n")}`,`*State / Region:* ${oneLine(customer.state)}`,...(customer.pin?[`*PIN:* ${oneLine(customer.pin)}`]:[]),`*Country:* ${oneLine(customer.country)}`,RULE,"📝 *SPECIAL NOTES*",clean(customer.notes).replace(/\n\s*\n/g,"\n")||"None",RULE,"Please confirm my order and share the payment details. 🙏"].join("\n");
 }
 
 function init() {
@@ -141,7 +146,7 @@ function init() {
     panel.style.left=`${left}px`;panel.style.top=`${top}px`;
   }
   function placeMarketSpots() {
-    const stage=$("market"),image=$("market-backdrop"),width=stage.clientWidth,height=stage.clientHeight;
+    const stage=$("product-wall").parentElement,image=$("market-backdrop"),width=stage.clientWidth,height=stage.clientHeight;
     if(!width||!height)return;
     const sourceWidth=image.naturalWidth||1672,sourceHeight=image.naturalHeight||938,scale=Math.max(width/sourceWidth,height/sourceHeight);
     const renderedWidth=sourceWidth*scale,renderedHeight=sourceHeight*scale,offsetX=(width-renderedWidth)/2,offsetY=(height-renderedHeight)/2;
@@ -240,13 +245,15 @@ function init() {
   function syncDestination(){
     const outside=$("country").value==="outside";
     $("india-state-wrap").hidden=outside;$("state").disabled=outside;$("state").required=!outside;
+    $("pin-wrap").hidden=outside;$("pin").disabled=outside;$("pin").required=!outside;
     for(const [wrap,id] of [["other-country-wrap","other-country"],["international-state-wrap","international-state"]]){$(wrap).hidden=!outside;$(id).disabled=!outside;$(id).required=outside;}
-    $("phone").pattern=outside?"\\+?[0-9]{7,15}":"[6-9][0-9]{9}";$("phone").maxLength=outside?16:10;$("phone").minLength=outside?7:10;$("phone").inputMode=outside?"tel":"numeric";
+    $("phone").pattern=outside?"\\+?[0-9]{7,15}":"[6-9][0-9]{9}";$("phone").maxLength=16;$("phone").minLength=outside?7:10;$("phone").inputMode=outside?"tel":"numeric";
     $("phone").placeholder=outside?"e.g. +971501234567":"10-digit mobile";$("phone").title=outside?"Enter 7–15 digits including your country code, optionally starting with +":"Enter a 10-digit Indian mobile number starting with 6, 7, 8 or 9";
     $("phone").setCustomValidity("");orderCache=null;
   }
   $("state").innerHTML='<option value="">Select your state</option>'+[["States",INDIA_STATES],["Union territories",INDIA_UNION_TERRITORIES]].map(([label,states])=>`<optgroup label="${label}">${states.map(state=>`<option value="${esc(state)}">${esc(state)}</option>`).join("")}</optgroup>`).join("");
   syncDestination();$("country").addEventListener("change",syncDestination);
+  $("phone").addEventListener("change",()=>{if($("country").value==="India")$("phone").value=indiaPhone($("phone").value);$("phone").setCustomValidity("");orderCache=null;});
   renderCats();renderMenu();renderGrid();renderMarket();renderCombos();renderCart();renderActions("kajal");$("year").textContent=new Date().getFullYear();
   new ResizeObserver(placeMarketSpots).observe($("market"));window.addEventListener("resize",placeMarketSpots,{passive:true});$("market-backdrop").addEventListener("load",placeMarketSpots);
   document.querySelectorAll('a[href*="instagram.com/"]').forEach(a=>a.href=INSTAGRAM_URL);
@@ -300,4 +307,4 @@ function init() {
   function showBagState(){$("handoff").hidden=true;$("lines").hidden=false;$("checkout").hidden=!cartLines().length;}
 }
 if(typeof document!=="undefined")init();
-if(typeof module!=="undefined"&&module.exports)module.exports={buildOrderText,orderId,normalizeCart,cartTotal};
+if(typeof module!=="undefined"&&module.exports)module.exports={indiaPhone,buildOrderText,orderId,normalizeCart,cartTotal};
