@@ -1363,3 +1363,31 @@ footer .footer-chat-card,footer .footer-bottom,footer .footer-icon-link{border-c
 .faq-intro a{color:#1d3525;text-underline-offset:3px}
 @media(max-width:640px){.faq-intro{margin-bottom:22px}.faq h2{margin:0}}
 @media(max-width:1024px){.faq.section{display:block}.faq-intro{margin-bottom:22px}.faq .faq-intro h2{max-width:none}}
+
+/* Rounded everywhere: pills for buttons, soft corners for cards and fields. */
+.btn,.btn-add,.stepper,.market-cta,.site-header .cart-btn,.market-controls button,.market-controls a,.market-scroll-toggle,.market-size-option,.combo .save,.tile-badge{border-radius:999px!important}
+.shop .tile,.combos .combo,.instagram-feed,.footer-chat-card,.combo-photo,.combo-photo img,.founder-portrait .story-image,.market-ad .market-scroll-body{border-radius:20px!important}
+.shop .tile-media,.shop .tile-open,.tile-open img,.line-thumb,.line-thumb img,.market-detail-photo,.market-detail-photo img,.market-hotspot-tag,#cart input,#cart select,#cart textarea,.sort-control select{border-radius:14px!important}
+.footer-chat-icon{border-radius:50%!important}
+.shop .tile-media{overflow:hidden}
+.combos .combo-list{display:grid;gap:12px;border:0}
+.combos .combo{padding:20px;border:1px solid #d8d0c2;background:#fffaf0}
+
+/* WhatsApp's own green and mark. */
+.chat-widget,.chat-widget:hover{background:#25d366;color:#fff}
+.chat-widget:hover{background:#1ebe5a}
+.chat-widget>.icon{width:30px;height:30px}
+
+/* Categories: phones show four at a time, with arrows either side. */
+.cats-wrap{display:contents}
+.cats-arrow{display:none}
+@media(min-width:641px) and (max-width:1024px){.shop #cats .cat{font-size:1.05rem;padding-inline:2px}}
+@media(max-width:640px){
+  .cats-wrap{display:flex;align-items:center;gap:4px;position:sticky;top:var(--category-header-height,63px);z-index:12;margin-inline:calc(-1*var(--pad) + 6px);background:#e8e1d4}
+  .shop #cats{position:static;flex:1;min-width:0;width:auto;margin:0;padding:8px 0;gap:6px;background:none;border:0;scroll-snap-type:x mandatory}
+  .shop #cats .cat{flex:0 0 calc((100% - 18px)/4);width:auto;min-width:0;min-height:50px;padding:4px 2px;font-size:1.02rem;line-height:.95;white-space:normal;scroll-snap-align:start}
+  .cats-arrow{display:grid;place-items:center;flex:0 0 30px;height:44px;padding:0;border:0;border-radius:999px;background:none;color:#1d3525;cursor:pointer}
+  .cats-arrow:disabled{opacity:.25;cursor:default}
+  .cats-arrow .icon{width:20px;height:20px}
+  .cats-prev .icon{transform:rotate(180deg)}
+}

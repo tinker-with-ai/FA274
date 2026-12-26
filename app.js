@@ -304,6 +304,11 @@ function init() {
   new ResizeObserver(placeMarketSpots).observe($("market"));window.addEventListener("resize",placeMarketSpots,{passive:true});$("market-backdrop").addEventListener("load",placeMarketSpots);
   document.querySelectorAll('a[href*="instagram.com/"]').forEach(a=>a.href=INSTAGRAM_URL);
   renderInstagram();
+  // Phone category row: arrows show there is more to swipe.
+  const catArrows=[...document.querySelectorAll("[data-cats]")];
+  const syncCatArrows=()=>{const row=$("cats"),max=row.scrollWidth-row.clientWidth;catArrows.forEach(b=>b.disabled=b.dataset.cats<0?row.scrollLeft<=1:row.scrollLeft>=max-1);};
+  catArrows.forEach(b=>b.addEventListener("click",()=>$("cats").scrollBy({left:Number(b.dataset.cats)*$("cats").clientWidth,behavior:reduced()?"instant":"smooth"})));
+  $("cats").addEventListener("scroll",syncCatArrows,{passive:true});new ResizeObserver(syncCatArrows).observe($("cats"));syncCatArrows();
   $("announcement").textContent=SHOP_INFO.announcement;
   document.querySelectorAll('[data-facebook], #facebook-order-link').forEach(a=>{a.hidden=!FACEBOOK_URL;if(FACEBOOK_URL)a.href=FACEBOOK_URL;});
   document.querySelectorAll(".shipping-note").forEach(el=>el.textContent=SHOP_INFO.shipping);
